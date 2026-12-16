@@ -1,25 +1,33 @@
 name: Build osu!lazer (Windows ARM64)
 
-# 触发：
-#  - 仓库自身 workflow 变更（push 到 master）时自测
-#  - 被 sync-upstream-release 或其他 workflow 通过 workflow_dispatch 调用（编译指定上游 tag）
+# 触发方式：
+#  - 手动：Actions 页面 Run workflow（可指定上游 ref）
+#  - 被 sync-upstream-release.yml 通过 workflow_call 调用
 on:
   workflow_dispatch:
     inputs:
       upstream_ref:
         description: "上游 ppy/osu 的 git ref（tag / 分支 / commit）"
-        required: true
+        required: false
         default: "master"
         type: string
       release_tag:
-        description: "本仓库 Release 使用的 tag 名"
+        description: "本仓库 Release 使用的 tag 名（留空=用 upstream_ref）"
         required: false
         default: ""
         type: string
-  push:
-    branches: [ master ]
-    paths:
-      - ".github/workflows/build-windows.yml"
+  workflow_call:
+    inputs:
+      upstream_ref:
+        description: "上游 ppy/osu 的 git ref"
+        required: false
+        type: string
+        default: "master"
+      release_tag:
+        description: "本仓库 Release 的 tag 名"
+        required: false
+        type: string
+        default: ""
 
 permissions:
   contents: write
@@ -30,7 +38,6 @@ env:
 jobs:
   build-windows-arm64:
     name: Build & pack (Windows ARM64, Velopack installer)
-    # 用原生 arm64 runner，确保编译产物、原生库、Velopack 引导器都是真 ARM64
     runs-on: windows-11-arm
     timeout-minutes: 120
     env:
@@ -45,12 +52,11 @@ jobs:
           if ([string]::IsNullOrWhiteSpace($ref)) { $ref = "master" }
           $relTag = "${{ inputs.release_tag }}"
           if ([string]::IsNullOrWhiteSpace($relTag)) { $relTag = $ref }
-          # 版本号：tag 形如 2026.1215.0-lazer -> 去掉 -lazer 后缀
           $ver = $relTag -replace '-lazer$','' -replace '-tachyon$',''
           if ($ver -notmatch '^\d+\.\d+\.\d+') { $ver = "0.0.0" }
-          "ref=$ref"            | Out-File -FilePath $env:GITHUB_OUTPUT -Append
-          "reltag=$relTag"      | Out-File -FilePath $env:GITHUB_OUTPUT -Append
-          "version=$ver"        | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "ref=$ref"       | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "reltag=$relTag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "version=$ver"   | Out-File -FilePath $env:GITHUB_OUTPUT -Append
           Write-Host "ref=$ref version=$ver releaseTag=$relTag"
 
       - name: Checkout upstream source
@@ -68,9 +74,8 @@ jobs:
 
       # ── 声音修复补丁 ────────────────────────────────────────────────
       # ARM64 官方原生库没有 basswasapi.dll，而 osu.Game 默认把
-      # AudioUseExperimentalWasapi 设为 true，会在启动时报
-      # DllNotFoundException 导致完全无声。这里在编译前把默认值改为 false，
-      # 改用标准 BASS(WASAPI 共享输出)，使下载安装后开箱即有声音。
+      # AudioUseExperimentalWasapi 设为 true，启动时会报 DllNotFoundException
+      # 导致完全无声。编译前把默认值改为 false，改用标准 BASS(WASAPI 共享输出)。
       - name: Patch audio (disable experimental WASAPI, fix ARM64 no-sound)
         shell: pwsh
         run: |
@@ -78,7 +83,7 @@ jobs:
           $orig = Get-Content $f -Raw
           $patched = $orig -replace '(AudioUseExperimentalWasapi,\s*)true', '${1}false'
           if ($patched -eq $orig) {
-            Write-Error "音频补丁未命中：OsuGame.cs 里找不到 AudioUseExperimentalWasapi ... true（上游可能已改写法，请检查）"
+            Write-Error "音频补丁未命中：OsuGame.cs 找不到 AudioUseExperimentalWasapi ... true"
             exit 1
           }
           Set-Content -Path $f -Value $patched -Encoding UTF8 -NoNewline
@@ -127,9 +132,9 @@ jobs:
         run: |
           $tag = "arm64-${{ steps.v.outputs.reltag }}"
           $notes = "Windows ARM64 原生构建（上游 ${{ env.UPSTREAM_REPO }}@${{ steps.v.outputs.ref }}）。已内置声音修复（禁用实验性 WASAPI）。"
-          $exists = gh release view $tag --repo ${{ github.repository }} 2>$null
+          gh release view $tag --repo ${{ github.repository }} *> $null
           if ($LASTEXITCODE -eq 0) {
-            Write-Host "Release $tag 已存在，本次仅更新资产"
+            Write-Host "Release $tag 已存在，仅更新资产"
             gh release upload $tag Releases/* --clobber --repo ${{ github.repository }}
           } else {
             gh release create $tag Releases/* --repo ${{ github.repository }} --title "osu!lazer ARM64 ${{ steps.v.outputs.version }}" --notes $notes
