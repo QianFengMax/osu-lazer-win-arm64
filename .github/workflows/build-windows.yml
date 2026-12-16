@@ -1,45 +1,103 @@
 name: Build osu!lazer (Windows ARM64)
 
+# 触发：
+#  - 仓库自身 workflow 变更（push 到 master）时自测
+#  - 被 sync-upstream-release 或其他 workflow 通过 workflow_dispatch 调用（编译指定上游 tag）
 on:
   workflow_dispatch:
+    inputs:
+      upstream_ref:
+        description: "上游 ppy/osu 的 git ref（tag / 分支 / commit）"
+        required: true
+        default: "master"
+        type: string
+      release_tag:
+        description: "本仓库 Release 使用的 tag 名"
+        required: false
+        default: ""
+        type: string
   push:
     branches: [ master ]
+    paths:
+      - ".github/workflows/build-windows.yml"
 
 permissions:
   contents: write
 
 env:
-  PACK_VERSION: "2026.1216.0"
+  UPSTREAM_REPO: "ppy/osu"
 
 jobs:
   build-windows-arm64:
     name: Build & pack (Windows ARM64, Velopack installer)
-    # Native arm64 Windows runner so compilation, native libs and the
-    # Velopack bootstrap are all truly arm64 (not x64 cross-compiled).
+    # 用原生 arm64 runner，确保编译产物、原生库、Velopack 引导器都是真 ARM64
     runs-on: windows-11-arm
     timeout-minutes: 120
     env:
       DOTNET_CLI_TELEMETRY_OPTOUT: "1"
       DOTNET_NOLOGO: "1"
     steps:
-      - name: Checkout
+      - name: Resolve source ref & version
+        id: v
+        shell: pwsh
+        run: |
+          $ref = "${{ inputs.upstream_ref }}"
+          if ([string]::IsNullOrWhiteSpace($ref)) { $ref = "master" }
+          $relTag = "${{ inputs.release_tag }}"
+          if ([string]::IsNullOrWhiteSpace($relTag)) { $relTag = $ref }
+          # 版本号：tag 形如 2026.1215.0-lazer -> 去掉 -lazer 后缀
+          $ver = $relTag -replace '-lazer$','' -replace '-tachyon$',''
+          if ($ver -notmatch '^\d+\.\d+\.\d+') { $ver = "0.0.0" }
+          "ref=$ref"            | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "reltag=$relTag"      | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "version=$ver"        | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          Write-Host "ref=$ref version=$ver releaseTag=$relTag"
+
+      - name: Checkout upstream source
         uses: actions/checkout@v4
+        with:
+          repository: ${{ env.UPSTREAM_REPO }}
+          ref: ${{ steps.v.outputs.ref }}
+          path: src
+          fetch-depth: 1
 
       - name: Install .NET 10.0.x
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "10.0.x"
 
+      # ── 声音修复补丁 ────────────────────────────────────────────────
+      # ARM64 官方原生库没有 basswasapi.dll，而 osu.Game 默认把
+      # AudioUseExperimentalWasapi 设为 true，会在启动时报
+      # DllNotFoundException 导致完全无声。这里在编译前把默认值改为 false，
+      # 改用标准 BASS(WASAPI 共享输出)，使下载安装后开箱即有声音。
+      - name: Patch audio (disable experimental WASAPI, fix ARM64 no-sound)
+        shell: pwsh
+        run: |
+          $f = "src/osu.Game/OsuGame.cs"
+          $orig = Get-Content $f -Raw
+          $patched = $orig -replace '(AudioUseExperimentalWasapi,\s*)true', '${1}false'
+          if ($patched -eq $orig) {
+            Write-Error "音频补丁未命中：OsuGame.cs 里找不到 AudioUseExperimentalWasapi ... true（上游可能已改写法，请检查）"
+            exit 1
+          }
+          Set-Content -Path $f -Value $patched -Encoding UTF8 -NoNewline
+          Write-Host "已应用音频补丁：AudioUseExperimentalWasapi -> false"
+          Select-String -Path $f -Pattern 'AudioUseExperimentalWasapi' | ForEach-Object { $_.Line.Trim() }
+
       - name: Restore
+        working-directory: src
         run: dotnet restore osu.Desktop.slnf
 
       - name: Publish self-contained (win-arm64)
+        working-directory: src
         run: >
           dotnet publish osu.Desktop/osu.Desktop.csproj
           -c Release
           -r win-arm64
           --self-contained true
           -p:DebugType=none
+          -p:Version=${{ steps.v.outputs.version }}
           -o publish
 
       - name: Install Velopack vpk
@@ -49,32 +107,37 @@ jobs:
         run: >
           ./.vpk/vpk.exe pack
           --packId osu
-          --packVersion ${{ env.PACK_VERSION }}
-          --packDir publish
+          --packVersion ${{ steps.v.outputs.version }}
+          --packDir src/publish
           --mainExe "osu!.exe"
           --packTitle "osu!"
           --packAuthors "ppy Pty Ltd"
           --runtime win-arm64
           --channel win-arm64
-          --icon osu.Desktop/lazer.ico
+          --icon src/osu.Desktop/lazer.ico
           --outputDir Releases
 
       - name: Zip portable build
-        run: Compress-Archive -Path publish/* -DestinationPath Releases/osu-arm64-portable.zip
+        run: Compress-Archive -Path src/publish/* -DestinationPath Releases/osu-arm64-portable.zip
 
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: >
-          gh release create "arm64-${{ env.PACK_VERSION }}-${{ github.run_number }}"
-          Releases/*
-          --repo "${{ github.repository }}"
-          --title "osu!lazer ARM64 ${{ env.PACK_VERSION }}"
-          --notes "Native Windows ARM64 (win-arm64) self-contained build with Velopack installer. Built on windows-11-arm runner from ${{ github.sha }}."
+        shell: pwsh
+        run: |
+          $tag = "arm64-${{ steps.v.outputs.reltag }}"
+          $notes = "Windows ARM64 原生构建（上游 ${{ env.UPSTREAM_REPO }}@${{ steps.v.outputs.ref }}）。已内置声音修复（禁用实验性 WASAPI）。"
+          $exists = gh release view $tag --repo ${{ github.repository }} 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            Write-Host "Release $tag 已存在，本次仅更新资产"
+            gh release upload $tag Releases/* --clobber --repo ${{ github.repository }}
+          } else {
+            gh release create $tag Releases/* --repo ${{ github.repository }} --title "osu!lazer ARM64 ${{ steps.v.outputs.version }}" --notes $notes
+          }
 
-      - name: Upload Velopack installer artifacts
+      - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: osu-lazer-win-arm64-velopack
+          name: osu-lazer-win-arm64-${{ steps.v.outputs.version }}
           path: Releases/*
           retention-days: 30
