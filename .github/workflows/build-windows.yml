@@ -6,7 +6,7 @@ on:
     branches: [ master ]
 
 permissions:
-  contents: read
+  contents: write
 
 env:
   PACK_VERSION: "2026.1216.0"
@@ -59,16 +59,22 @@ jobs:
           --icon osu.Desktop/lazer.ico
           --outputDir Releases
 
+      - name: Zip portable build
+        run: Compress-Archive -Path publish/* -DestinationPath Releases/osu-arm64-portable.zip
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: >
+          gh release create "arm64-${{ env.PACK_VERSION }}-${{ github.run_number }}"
+          Releases/*
+          --repo "${{ github.repository }}"
+          --title "osu!lazer ARM64 ${{ env.PACK_VERSION }}"
+          --notes "Native Windows ARM64 (win-arm64) self-contained build with Velopack installer. Built on windows-11-arm runner from ${{ github.sha }}."
+
       - name: Upload Velopack installer artifacts
         uses: actions/upload-artifact@v4
         with:
           name: osu-lazer-win-arm64-velopack
           path: Releases/*
-          retention-days: 30
-
-      - name: Upload raw self-contained publish (portable fallback)
-        uses: actions/upload-artifact@v4
-        with:
-          name: osu-lazer-win-arm64-portable
-          path: publish/*
           retention-days: 30
