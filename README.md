@@ -1,147 +1,359 @@
+> ⚠️ **这是个人 fork，仅用于编译官方未提供的 Windows ARM64 原生版 osu!lazer。**
+>
+> - 上游原仓库：[ppy/osu](https://github.com/ppy/osu)，本 fork 不参与上游开发，也不接受 PR。
+> - **下载**：请到 [Releases](https://github.com/QianFengMax/osu-lazer-win-arm64/releases) 取 `osu-win-arm64-Setup.exe`（或便携版 zip）。
+> - **适用设备**：仅 Windows on ARM（骁龙 X 系列等 ARM64 设备）。x64 电脑请用[官方版](https://osu.ppy.sh/home/download)。
+> - **构建**：由 `.github/workflows/build-windows.yml` 在 `windows-11-arm` 原生 ARM64 runner 上编译并打包（Velopack 安装器）。手动触发见仓库 Actions 页面。
+> - **已知限制**：
+>   - 安装包**未签名**，Windows SmartScreen 会提示"未知发布者"，选择"更多信息 → 仍要运行"。
+>   - ARM64 官方原生库不含 `basswasapi.dll`，**"实验性 WASAPI 独占"音频不可用**；如无声，请把 `%APPDATA%\osu\framework.ini` 里的 `AudioUseExperimentalWasapi` 改为 `False`（走 WASAPI 共享输出）。
+> - **数据**：安装/升级会读取原有的 `%APPDATA%\osu` 用户数据，不会清空。
+>
+> 以下为上游原始 README 内容，版权归 ppy Pty Ltd 及 osu! 贡献者所有。
+
+---
+
 <p align="center">
-  <img width="500" alt="osu! logo" src="assets/lazer.png">
+  <img width="500" alt="os
+u! logo" src="assets/lazer.png">
 </p>
 
 # osu!
 
-[![Build status](https://github.com/ppy/osu/actions/workflows/ci.yml/badge.svg?branch=master&event=push)](https://github.com/ppy/osu/actions/workflows/ci.yml)
-[![GitHub release](https://img.shields.io/github/release/ppy/osu.svg)](https://github.com/ppy/osu/releases/latest)
-[![CodeFactor](https://www.codefactor.io/repository/github/ppy/osu/badge)](https://www.codefactor.io/repository/github/ppy/osu)
-[![dev chat](https://discordapp.com/api/guilds/188630481301012481/widget.png?style=shield)](https://discord.gg/ppy)
-[![Crowdin](https://d322cqt584bo4o.cloudfront.net/osu-web/localized.svg)](https://crowdin.com/project/osu-web)
 
-A free-to-win rhythm game. Rhythm is just a *click* away!
+[![Build status](https://github.com/ppy/osu
+/actions/workflows/ci.yml/badge.svg?branch=ma
+ster&event=push)](https://github.com/ppy/osu/
+actions/workflows/ci.yml)
+[![GitHub release](
+https://img.shields.io/github/release/ppy/osu
+.svg)](https://github.com/ppy/osu/releases/la
+test)
+[![CodeFactor](https://www.codefactor.i
+o/repository/github/ppy/osu/badge)](https://w
+ww.codefactor.io/repository/github/ppy/osu)
+[
+![dev chat](https://discordapp.com/api/guilds
+/188630481301012481/widget.png?style=shield)]
+(https://discord.gg/ppy)
+[![Crowdin](https://
+d322cqt584bo4o.cloudfront.net/osu-web/localiz
+ed.svg)](https://crowdin.com/project/osu-web)
 
-This is the future – and final – iteration of the [osu!](https://osu.ppy.sh) game client which marks the beginning of an open era! Currently known by and released under the release codename "*lazer*". As in sharper than cutting-edge.
+
+A free-to-win rhythm game. Rhythm is just a
+ *click* away!
+
+This is the future �C and fi
+nal �C iteration of the [osu!](https://osu.p
+py.sh) game client which marks the beginning 
+of an open era! Currently known by and releas
+ed under the release codename "*lazer*". As i
+n sharper than cutting-edge.
 
 ## Status
 
-This project is under constant development, but we do our best to keep things in a stable state. Players are encouraged to install from a release alongside their stable *osu!* client. This project will continue to evolve until we eventually reach the point where most users prefer it over the previous "osu!stable" release.
+This
+ project is under constant development, but w
+e do our best to keep things in a stable stat
+e. Players are encouraged to install from a r
+elease alongside their stable *osu!* client. 
+This project will continue to evolve until we
+ eventually reach the point where most users 
+prefer it over the previous "osu!stable" rele
+ase.
 
-A few resources are available as starting points to getting involved and understanding the project:
+A few resources are available as starti
+ng points to getting involved and understandi
+ng the project:
 
-- Detailed release changelogs are available on the [official osu! site](https://osu.ppy.sh/home/changelog/lazer).
-- You can learn more about our approach to [project management](https://github.com/ppy/osu/wiki/Project-management).
-- Track our current efforts [towards improving the game](https://github.com/orgs/ppy/projects/7/views/6).
+- Detailed release changelog
+s are available on the [official osu! site](h
+ttps://osu.ppy.sh/home/changelog/lazer).
+- Yo
+u can learn more about our approach to [proje
+ct management](https://github.com/ppy/osu/wik
+i/Project-management).
+- Track our current ef
+forts [towards improving the game](https://gi
+thub.com/orgs/ppy/projects/7/views/6).
 
-## Running osu!
+## Ru
+nning osu!
 
-If you are just looking to give the game a whirl, you can grab the latest release for your platform:
+If you are just looking to give t
+he game a whirl, you can grab the latest rele
+ase for your platform:
 
 ### Latest release:
 
-| [Windows 10+ (x64)](https://github.com/ppy/osu/releases/latest/download/install.exe) | macOS 12+ ([Intel](https://github.com/ppy/osu/releases/latest/download/osu.app.Intel.zip), [Apple Silicon](https://github.com/ppy/osu/releases/latest/download/osu.app.Apple.Silicon.zip)) | [Linux (x64)](https://github.com/ppy/osu/releases/latest/download/osu.AppImage) | [iOS 13.4+](https://osu.ppy.sh/home/testflight) | [Android 7+](https://github.com/ppy/osu/releases/latest/download/sh.ppy.osulazer.apk) |
-|--------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------| ------------- | ------------- | ------------- |
 
-You can also generally download a version for your current device from the [osu! site](https://osu.ppy.sh/home/download).
+| [Windows 10+ (x64)](https://github.com/ppy/
+osu/releases/latest/download/install.exe) | m
+acOS 12+ ([Intel](https://github.com/ppy/osu/
+releases/latest/download/osu.app.Intel.zip), 
+[Apple Silicon](https://github.com/ppy/osu/re
+leases/latest/download/osu.app.Apple.Silicon.
+zip)) | [Linux (x64)](https://github.com/ppy/
+osu/releases/latest/download/osu.AppImage) | 
+[iOS 13.4+](https://osu.ppy.sh/home/testfligh
+t) | [Android 7+](https://github.com/ppy/osu/
+releases/latest/download/sh.ppy.osulazer.apk)
+ |
+|-----------------------------------------
+---------------------------------------------
+|--------------------------------------------
+---------------------------------------------
+---------------------------------------------
+---------------------------------------------
+---------| ------------- | ------------- | --
+----------- |
 
-If your platform is unsupported or not listed above, there is still a chance you can run the release or manually build it by following the instructions below.
+You can also generally downloa
+d a version for your current device from the 
+[osu! site](https://osu.ppy.sh/home/download)
+.
 
-**For iOS/iPadOS users**: The iOS testflight link fills up very fast (Apple has a hard limit of 10,000 users). We reset it occasionally. Please do not ask about this. Check back regularly for link resets or follow [peppy](https://twitter.com/ppy) on twitter for announcements. Our goal is to get the game on mobile app stores very soon so we don't have to live with this limitation.
+If your platform is unsupported or not lis
+ted above, there is still a chance you can ru
+n the release or manually build it by followi
+ng the instructions below.
+
+**For iOS/iPadOS 
+users**: The iOS testflight link fills up ver
+y fast (Apple has a hard limit of 10,000 user
+s). We reset it occasionally. Please do not a
+sk about this. Check back regularly for link 
+resets or follow [peppy](https://twitter.com/
+ppy) on twitter for announcements. Our goal i
+s to get the game on mobile app stores very s
+oon so we don't have to live with this limita
+tion.
 
 ## Developing a custom ruleset
 
-osu! is designed to allow user-created gameplay variations, called "rulesets". Building one of these allows a developer to harness the power of the osu! beatmap library, game engine, and general UX for a new style of gameplay. To get started working on a ruleset, we have some templates available [here](https://github.com/ppy/osu/tree/master/Templates).
+osu! i
+s designed to allow user-created gameplay var
+iations, called "rulesets". Building one of t
+hese allows a developer to harness the power 
+of the osu! beatmap library, game engine, and
+ general UX for a new style of gameplay. To g
+et started working on a ruleset, we have some
+ templates available [here](https://github.co
+m/ppy/osu/tree/master/Templates).
 
-You can see some examples of custom rulesets by visiting the [custom ruleset directory](https://github.com/ppy/osu/discussions/13096).
+You can se
+e some examples of custom rulesets by visitin
+g the [custom ruleset directory](https://gith
+ub.com/ppy/osu/discussions/13096).
 
-## Developing osu!
+## Develo
+ping osu!
 
 ### Prerequisites
 
-Please make sure you have the following prerequisites:
+Please make sur
+e you have the following prerequisites:
 
-- A desktop platform with the correct [.NET SDK](https://dotnet.microsoft.com/download) installed.
+- A 
+desktop platform with the correct [.NET SDK](
+https://dotnet.microsoft.com/download) instal
+led.
 
-When working with the codebase, we recommend using an IDE with intelligent code completion and syntax highlighting, such as the latest version of [Visual Studio](https://visualstudio.microsoft.com/vs/), [JetBrains Rider](https://www.jetbrains.com/rider/), or [Visual Studio Code](https://code.visualstudio.com/) with the [EditorConfig](https://marketplace.visualstudio.com/items?itemName=EditorConfig.EditorConfig) and [C# Dev Kit](https://marketplace.visualstudio.com/items?itemName=ms-dotnettools.csdevkit) plugin installed.
+When working with the codebase, we reco
+mmend using an IDE with intelligent code comp
+letion and syntax highlighting, such as the l
+atest version of [Visual Studio](https://visu
+alstudio.microsoft.com/vs/), [JetBrains Rider
+](https://www.jetbrains.com/rider/), or [Visu
+al Studio Code](https://code.visualstudio.com
+/) with the [EditorConfig](https://marketplac
+e.visualstudio.com/items?itemName=EditorConfi
+g.EditorConfig) and [C# Dev Kit](https://mark
+etplace.visualstudio.com/items?itemName=ms-do
+tnettools.csdevkit) plugin installed.
 
-### Downloading the source code
+### Do
+wnloading the source code
 
-Clone the repository:
+Clone the reposito
+ry:
 
 ```shell
-git clone https://github.com/ppy/osu
+git clone https://github.com/pp
+y/osu
 cd osu
 ```
 
-To update the source code to the latest commit, run the following command inside the `osu` directory:
+To update the source code t
+o the latest commit, run the following comman
+d inside the `osu` directory:
 
 ```shell
-git pull
+git p
+ull
 ```
 
 ### Building
 
 #### From an IDE
 
-You should load the solution via one of the platform-specific `.slnf` files, rather than the main `.sln`. This will reduce dependencies and hide platforms that you don't care about. Valid `.slnf` files are:
+You 
+should load the solution via one of the platf
+orm-specific `.slnf` files, rather than the m
+ain `.sln`. This will reduce dependencies and
+ hide platforms that you don't care about. Va
+lid `.slnf` files are:
 
-- `osu.Desktop.slnf` (most common)
+- `osu.Desktop.slnf` 
+(most common)
 - `osu.Android.slnf`
-- `osu.iOS.slnf`
+- `osu.iOS
+.slnf`
 
-Run configurations for the recommended IDEs (listed above) are included. You should use the provided Build/Run functionality of your IDE to get things going. When testing or building new components, it's highly encouraged you use the `osu! (Tests)` project/configuration. More information on this is provided [below](#contributing).
+Run configurations for the recommende
+d IDEs (listed above) are included. You shoul
+d use the provided Build/Run functionality of
+ your IDE to get things going. When testing o
+r building new components, it's highly encour
+aged you use the `osu! (Tests)` project/confi
+guration. More information on this is provide
+d [below](#contributing).
 
-To build for mobile platforms, you will likely need to run `sudo dotnet workload restore` if you haven't done so previously. This will install Android/iOS tooling required to complete the build.
+To build for mobil
+e platforms, you will likely need to run `sud
+o dotnet workload restore` if you haven't don
+e so previously. This will install Android/iO
+S tooling required to complete the build.
 
-#### From CLI
+##
+## From CLI
 
-You can also build and run *osu!* from the command-line with a single command:
+You can also build and run *osu!
+* from the command-line with a single command
+:
 
 ```shell
 dotnet run --project osu.Desktop
+
 ```
 
-When running locally to do any kind of performance testing, make sure to add `-c Release` to the build command, as the overhead of running with the default `Debug` configuration can be large (especially when testing with local framework modifications as below).
+When running locally to do any kind of p
+erformance testing, make sure to add `-c Rele
+ase` to the build command, as the overhead of
+ running with the default `Debug` configurati
+on can be large (especially when testing with
+ local framework modifications as below).
 
-If the build fails, try to restore NuGet packages with `dotnet restore`.
+If
+ the build fails, try to restore NuGet packag
+es with `dotnet restore`.
 
-### Testing with resource/framework modifications
+### Testing with r
+esource/framework modifications
 
-Sometimes it may be necessary to cross-test changes in [osu-resources](https://github.com/ppy/osu-resources) or [osu-framework](https://github.com/ppy/osu-framework). This can be quickly achieved using included commands:
+Sometimes it
+ may be necessary to cross-test changes in [o
+su-resources](https://github.com/ppy/osu-reso
+urces) or [osu-framework](https://github.com/
+ppy/osu-framework). This can be quickly achie
+ved using included commands:
 
 Windows:
 
 ```ps
+
 UseLocalFramework.ps1
 UseLocalResources.ps1
+
 ```
 
 macOS / Linux:
 
 ```ps
-UseLocalFramework.sh
+UseLocalFramework.
+sh
 UseLocalResources.sh
 ```
 
-Note that these commands assume you have the relevant project(s) checked out in adjacent directories:
+Note that these 
+commands assume you have the relevant project
+(s) checked out in adjacent directories:
 
 ```
+
 |- osu            // this repository
-|- osu-framework
+|- osu-
+framework
 |- osu-resources
 ```
 
-### Code analysis
+### Code anal
+ysis
 
-Before committing your code, please run a code formatter. This can be achieved by running `dotnet format` in the command line, or using the `Format code` command in your IDE.
+Before committing your code, please run
+ a code formatter. This can be achieved by ru
+nning `dotnet format` in the command line, or
+ using the `Format code` command in your IDE.
 
-We have adopted some cross-platform, compiler integrated analyzers. They can provide warnings when you are editing, building inside IDE or from command line, as-if they are provided by the compiler itself.
 
-JetBrains ReSharper InspectCode is also used for wider rule sets. You can run it from PowerShell with `.\InspectCode.ps1`. Alternatively, you can install ReSharper or use Rider to get inline support in your IDE of choice.
+We have adopted some cross-platform, compil
+er integrated analyzers. They can provide war
+nings when you are editing, building inside I
+DE or from command line, as-if they are provi
+ded by the compiler itself.
+
+JetBrains ReShar
+per InspectCode is also used for wider rule s
+ets. You can run it from PowerShell with `.\I
+nspectCode.ps1`. Alternatively, you can insta
+ll ReSharper or use Rider to get inline suppo
+rt in your IDE of choice.
 
 ## Contributing
 
-When it comes to contributing to the project, the two main things you can do to help out are reporting issues and submitting pull requests. Please refer to the [contributing guidelines](CONTRIBUTING.md) to understand how to help in the most effective way possible.
+W
+hen it comes to contributing to the project, 
+the two main things you can do to help out ar
+e reporting issues and submitting pull reques
+ts. Please refer to the [contributing guideli
+nes](CONTRIBUTING.md) to understand how to he
+lp in the most effective way possible.
 
-If you wish to help with localisation efforts, head over to [crowdin](https://crowdin.com/project/osu-web).
+If yo
+u wish to help with localisation efforts, hea
+d over to [crowdin](https://crowdin.com/proje
+ct/osu-web).
 
-Our team believes in **human contributions**. Any contribution – be it an issue report or a pull request – which is created by, documented by, or aided by AI/LLM usage will typically be **closed and locked without further discussion**.
+Our team believes in **human co
+ntributions**. Any contribution �C be it an 
+issue report or a pull request �C which is c
+reated by, documented by, or aided by AI/LLM 
+usage will typically be **closed and locked w
+ithout further discussion**.
 
 ## Licence
 
-*osu!*'s code and framework are licensed under the [MIT licence](https://opensource.org/licenses/MIT). Please see [the licence file](LICENCE) for more information. [tl;dr](https://tldrlegal.com/license/mit-license) you can do whatever you want as long as you include the original copyright and license notice in any copy of the software/source.
+*os
+u!*'s code and framework are licensed under t
+he [MIT licence](https://opensource.org/licen
+ses/MIT). Please see [the licence file](LICEN
+CE) for more information. [tl;dr](https://tld
+rlegal.com/license/mit-license) you can do wh
+atever you want as long as you include the or
+iginal copyright and license notice in any co
+py of the software/source.
 
-Please note that this *does not cover* the usage of the "osu!" or "ppy" branding in any software, resources, advertising or promotion, as this is protected by trademark law.
+Please note that 
+this *does not cover* the usage of the "osu!"
+ or "ppy" branding in any software, resources
+, advertising or promotion, as this is protec
+ted by trademark law.
 
-Please also note that game resources are covered by a separate licence. Please see the [ppy/osu-resources](https://github.com/ppy/osu-resources) repository for clarifications.
+Please also note that 
+game resources are covered by a separate lice
+nce. Please see the [ppy/osu-resources](https
+://github.com/ppy/osu-resources) repository f
+or clarifications.
+
+
