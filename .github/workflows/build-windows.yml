@@ -1,0 +1,49 @@
+name: Build osu!lazer (Windows x64)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ master ]
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    name: Build Windows (win-x64, self-contained)
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install .NET 10.0.x
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Restore
+        run: dotnet restore osu.Desktop.slnf
+
+      - name: Build (Release)
+        run: dotnet build osu.Desktop.slnf -c Release --no-restore
+
+      - name: Publish self-contained
+        run: >
+          dotnet publish osu.Desktop/osu.Desktop.csproj
+          -c Release
+          -r win-x64
+          --self-contained true
+          -p:PublishSingleFile=false
+          -p:DebugType=none
+          -o publish
+
+      - name: Zip artifact
+        run: Compress-Archive -Path publish/* -DestinationPath osu-lazer-win-x64.zip
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: osu-lazer-win-x64
+          path: osu-lazer-win-x64.zip
+          retention-days: 30
