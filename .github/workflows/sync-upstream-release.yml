@@ -1,0 +1,47 @@
+name: Sync upstream release & build ARM64
+
+# 每 6 小时检查一次上游 ppy/osu 的最新 stable release；
+# 若本仓库尚未为该版本发布 arm64-<tag>，则调用 build-windows.yml 编译并发布。
+# 也可在 Actions 页面手动 Run workflow 立即同步。
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  check-and-build:
+    runs-on: ubuntu-latest
+    outputs:
+      should_build: ${{ steps.chk.outputs.should_build }}
+      tag: ${{ steps.chk.outputs.tag }}
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Find latest upstream stable release
+        id: chk
+        shell: bash
+        run: |
+          set -e
+          TAG=$(gh release view --repo ppy/osu --json tagName --jq .tagName)
+          echo "latest upstream stable: $TAG"
+          if gh release view "arm64-$TAG" --repo ${{ github.repository }} >/dev/null 2>&1; then
+            echo "arm64-$TAG 已存在，跳过"
+            echo "should_build=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "需要编译 arm64-$TAG"
+            echo "should_build=true" >> "$GITHUB_OUTPUT"
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: check-and-build
+    if: needs.check-and-build.outputs.should_build == 'true'
+    uses: ./.github/workflows/build-windows.yml
+    with:
+      upstream_ref: ${{ needs.check-and-build.outputs.tag }}
+      release_tag: ${{ needs.check-and-build.outputs.tag }}
+    secrets: inherit
