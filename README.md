@@ -1,13 +1,23 @@
-> ⚠️ **这是个人 fork，仅用于编译官方未提供的 Windows ARM64 原生版 osu!lazer。**
+> ⚠️ **这是个人 fork，仅用于自动编译官方未提供的 Windows ARM64 原生版 osu!lazer。**
 >
-> - 上游原仓库：[ppy/osu](https://github.com/ppy/osu)，本 fork 不参与上游开发，也不接受 PR。
-> - **下载**：请到 [Releases](https://github.com/QianFengMax/osu-lazer-win-arm64/releases) 取 `osu-win-arm64-Setup.exe`（或便携版 zip）。
+> - 上游原仓库：[ppy/osu](https://github.com/ppy/osu)。本 fork 不参与上游开发，也不接受 PR。
+> - **下载**：到 [Releases](https://github.com/QianFengMax/osu-lazer-win-arm64/releases) 取最新的 `osu-win-arm64-Setup.exe`（或便携版 zip）。
 > - **适用设备**：仅 Windows on ARM（骁龙 X 系列等 ARM64 设备）。x64 电脑请用[官方版](https://osu.ppy.sh/home/download)。
-> - **构建**：由 `.github/workflows/build-windows.yml` 在 `windows-11-arm` 原生 ARM64 runner 上编译并打包（Velopack 安装器）。手动触发见仓库 Actions 页面。
-> - **已知限制**：
->   - 安装包**未签名**，Windows SmartScreen 会提示"未知发布者"，选择"更多信息 → 仍要运行"。
->   - ARM64 官方原生库不含 `basswasapi.dll`，**"实验性 WASAPI 独占"音频不可用**；如无声，请把 `%APPDATA%\osu\framework.ini` 里的 `AudioUseExperimentalWasapi` 改为 `False`（走 WASAPI 共享输出）。
-> - **数据**：安装/升级会读取原有的 `%APPDATA%\osu` 用户数据，不会清空。
+>
+> ## 自动构建
+>
+> - `.github/workflows/sync-upstream-release.yml`：每 6 小时检查上游 [ppy/osu](https://github.com/ppy/osu) 的最新 **stable release**，若本仓库尚无该版本的 `arm64-<tag>` Release，则自动编译发布。也可在 Actions 页手动 Run。
+> - `.github/workflows/build-windows.yml`：实际编译流程，在 `windows-11-arm` 原生 ARM64 runner 上 `dotnet publish -r win-arm64` + Velopack 打包成安装器，并发布到本仓库 Releases。
+> - 本仓库不存放上游源码，编译时按需从 `ppy/osu` 拉取对应 tag，避免与上游分叉维护。仓库内其余上游 workflow（测试/部署等）均已禁用，只保留 arm64 编译。
+>
+> ## 已内置修复
+>
+> - **声音修复**：ARM64 官方原生库不含 `basswasapi.dll`，而上游 `osu.Game` 默认开启"实验性 WASAPI"，会导致启动无声。构建流程会在编译前把 `AudioUseExperimentalWasapi` 默认值改为 `false`（改用标准 BASS / WASAPI 共享输出），因此**下载安装后开箱即有声音**。相关逻辑见 `build-windows.yml` 的 "Patch audio" 步骤。
+>
+> ## 其它说明
+>
+> - 安装包**未签名**，Windows SmartScreen 会提示"未知发布者"，选择"更多信息 → 仍要运行"即可。
+> - 安装/升级读取原有 `%APPDATA%\osu` 用户数据，不会清空；若曾手动把 `AudioUseExperimentalWasapi` 设为 True 导致无声，改成 False 即可（新版本已默认 False）。
 >
 > 以下为上游原始 README 内容，版权归 ppy Pty Ltd 及 osu! 贡献者所有。
 
