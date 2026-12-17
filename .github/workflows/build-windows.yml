@@ -105,6 +105,51 @@ jobs:
           -p:Version=${{ steps.v.outputs.version }}
           -o publish
 
+      # ── Ogg Vorbis 解码修复 ──────────────────────────────────────────────
+      # ppy.osu.Framework.NativeLibs 带的 win-arm64 bass.dll (2.4.18.3) 的 Ogg Vorbis
+      # 解码器在 ARM64 上是坏的：所有 .ogg 音频 BASS_StreamCreateFile 返回
+      # BASS_ERROR_FILEFORM(41)，谱面能打开但放不出歌（mp3/wav 正常）。
+      # 用 un4seen 官方 ARM64X 构建（2.4.18.3x+）替换，实测 ogg/mp3/wav 全部正常，
+      # 且与 ppy 的 bassmix/bass_fx 版本兼容。必须在 Publish 之后、Pack 之前替换。
+      - name: Fix ARM64 Bass (official ARM64X build, working Ogg Vorbis)
+        shell: pwsh
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP "bass-arm64x.zip"
+          Invoke-WebRequest -Uri "https://www.un4seen.com/stuff/bass-arm64x.zip" -OutFile $zip -UseBasicParsing -TimeoutSec 180
+          $out = Join-Path $env:RUNNER_TEMP "bass-arm64x"
+          Expand-Archive -Path $zip -DestinationPath $out -Force
+          $newBass = Join-Path $out "bass.dll"
+          if (-not (Test-Path $newBass)) {
+            Write-Error "bass.dll missing in downloaded bass-arm64x.zip"
+            exit 1
+          }
+          $bytes = [IO.File]::ReadAllBytes($newBass)
+          $pe = [BitConverter]::ToInt32($bytes, 0x3C)
+          $machine = [BitConverter]::ToUInt16($bytes, $pe + 4)
+          # 0xAA64 = native ARM64, 0xA641 = ARM64EC (ARM64X 容器里的另一半)
+          if ($machine -ne 0xAA64 -and $machine -ne 0xA641) {
+            Write-Error ("downloaded bass.dll is not ARM64/ARM64X (machine=0x{0:X4})" -f $machine)
+            exit 1
+          }
+          if ($bytes.Length -lt 400000) {
+            Write-Error "downloaded bass.dll suspiciously small, refusing to use it"
+            exit 1
+          }
+          $target = "src/publish/bass.dll"
+          if (-not (Test-Path $target)) {
+            Write-Error "publish output missing bass.dll at $target"
+            exit 1
+          }
+          Copy-Item $newBass $target -Force
+          # 断言：替换后的大小必须与下载到的一致，否则视为没覆盖成功
+          $after = (Get-Item $target).Length
+          if ($after -ne $bytes.Length) {
+            Write-Error "bass.dll replacement failed (size $after != $($bytes.Length))"
+            exit 1
+          }
+          Write-Host ("bass.dll replaced: {0} bytes, machine=0x{1:X4}" -f $after, $machine)
+          Get-FileHash $target -Algorithm SHA256 | ForEach-Object { Write-Host ("sha256=" + $_.Hash) }
+
       - name: Install Velopack vpk
         run: dotnet tool install vpk --tool-path ./.vpk
 
